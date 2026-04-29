@@ -3,7 +3,7 @@ import { ActivityIndicator, Button, NativeSyntheticEvent, StyleSheet, TextInput,
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { CHAR_UUID_ROTATION, SERVICE_UUID } from '@/constants/BLEUUID';
+import { CHAR_UUID_ROTATION, CHAR_UUID_ROTATION_READ, SERVICE_UUID } from '@/constants/BLEUUID';
 import { BluetoothContext } from '@/context/BluetoothContext';
 import useReadDeviceCharacteristic from '@/hooks/useReadDeviceCharacteristic';
 import { useRouter } from 'expo-router';
@@ -19,20 +19,20 @@ type UploadingType = {
 export default function RotationSetup() {
   const router = useRouter();
   const { connected, device } = useContext(BluetoothContext);
-  const rotationValue = useReadDeviceCharacteristic(CHAR_UUID_ROTATION);
+  const rotationValue = useReadDeviceCharacteristic(CHAR_UUID_ROTATION_READ);
   const [minValue, setMinValue] = useState(MIN);
   const [maxValue, setMaxValue] = useState(MAX);
   const [updateInfo, setUpdateInfo] = useState<UploadingType>({ loading: false, failed: false });
 
   const onSubmitMinValue = (e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
-    let val = Number(e.nativeEvent.text);
+    let val = Math.floor(Number(e.nativeEvent.text));
     if (val < MIN) val = MIN;
     if (val > maxValue) val = maxValue-1;
     setMinValue(val);
   }
 
   const onSubmitMaxValue = (e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
-    let val = Number(e.nativeEvent.text);
+    let val = Math.floor(Number(e.nativeEvent.text));
     if (val > MAX) val = MAX;
     if (val < minValue) val = minValue+1;
     setMaxValue(val);
@@ -53,14 +53,21 @@ export default function RotationSetup() {
   return (
     <ThemedView style={styles.container}>
       {connected ? (
-        <ThemedView style={styles.innerContainer}>
-          <ThemedText>Valor Actual en dispositivo</ThemedText>
-          <ThemedText>{rotationValue ?? '-'} grados</ThemedText>
-          <ThemedText>Banda inferior (en grados enteros)</ThemedText>
-          <TextInput defaultValue={String(minValue)} onSubmitEditing={onSubmitMinValue} editable={!updateInfo.loading}/>
-          <ThemedText>Banda superior (en grados enteros)</ThemedText>
-          <TextInput defaultValue={String(maxValue)} onSubmitEditing={onSubmitMaxValue} editable={!updateInfo.loading} />
-          {updateInfo.loading ? (<ActivityIndicator />) : (<Button title='Cargar configuración en dispositivo' onPress={uploadConfiguration} />)}
+        <ThemedView style={{ gap: 10 }}>
+          <ThemedText style={{ textAlign: 'center'}}>Configurar el rango de movimiento que define los valores mínimos y máximos de rotación para la detección de notas en la escala</ThemedText>
+          <ThemedView style={styles.innerContainer}>
+            <ThemedText>Valor Actual leído del dispositivo</ThemedText>
+            <ThemedText>{rotationValue ?? '-'} grados</ThemedText>
+            <ThemedText>Banda inferior (en grados enteros)</ThemedText>
+            <ThemedView style={{ width: 200, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8}}>
+              <TextInput style={styles.inputStyle} defaultValue={String(minValue)} onSubmitEditing={onSubmitMinValue} editable={!updateInfo.loading} keyboardType="number-pad"/>
+            </ThemedView>
+            <ThemedText>Banda superior (en grados enteros)</ThemedText>
+            <ThemedView style={{ width: 200, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8}}>
+              <TextInput style={styles.inputStyle} defaultValue={String(maxValue)} onSubmitEditing={onSubmitMaxValue} editable={!updateInfo.loading} keyboardType="number-pad"/>
+            </ThemedView>
+          </ThemedView>
+           {updateInfo.loading ? (<ActivityIndicator />) : (<Button title='Cargar configuración en dispositivo' onPress={uploadConfiguration} />)}
         </ThemedView>
       ) : (
         <>
@@ -78,6 +85,9 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 80
   },
   innerContainer: {
     flex: 1,
@@ -86,5 +96,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
     gap: 16,
+  },
+  inputStyle: {
+    flex: 1,
+    backgroundColor: 'lightgray',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'white',
+    textAlign: 'center'
   }
 });

@@ -18,7 +18,7 @@ export default function Home() {
     }
   }
 
-  const goToSetupBendingRange = () => { router.navigate('/distanceSetup') };
+  const goToSetupVolumeRange = () => { router.navigate('/volumeSetup') };
   const goToSetupRotationRange = () => { router.navigate('/rotationSetup') };
   const goToSetupScales = () => { router.navigate('/scalesSetup') };
 
@@ -30,7 +30,7 @@ export default function Home() {
       </ThemedView>) : (
         <ThemedView style={styles.innerContainer}>
           <ThemedText>Dispositivo conectado <ThemedText>{device.name}</ThemedText></ThemedText>
-          <Button onPress={goToSetupBendingRange} title='Configurar Rango de Distancia' />
+          <Button onPress={goToSetupVolumeRange} title='Configurar Rango de Volume' />
           <Button onPress={goToSetupRotationRange} title='Configurar Rango de Rotación' />
           <Button onPress={goToSetupScales} title='Configurar Escalas' />
         </ThemedView>      

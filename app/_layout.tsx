@@ -23,9 +23,9 @@ export default function RootLayout() {
       <BluetoothProvider>
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: true, title: "Configuración de Instrumento" }} />
-          <Stack.Screen name="volumeSetup" options={{ headerShown: true, title: "Configuración de Volumen" }} />
-          <Stack.Screen name="rotationSetup" options={{ headerShown: true, title: "Configuración de Rotación" }} />
           <Stack.Screen name="scalesSetup" options={{ headerShown: true, title: "Configuración de Escalas" }} />
+          <Stack.Screen name="noteSetup" options={{ headerShown: true, title: "Configuración del Selector de Nota" }} />
+          <Stack.Screen name="expressionSetup" options={{ headerShown: true, title: "Configuración del Selector de Expresividad" }} />
         </Stack>
         <StatusBar style="auto" />
       </BluetoothProvider>

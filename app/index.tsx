@@ -18,8 +18,8 @@ export default function Home() {
     }
   }
 
-  const goToSetupVolumeRange = () => { router.navigate('/volumeSetup') };
-  const goToSetupRotationRange = () => { router.navigate('/rotationSetup') };
+  const goToSetupNoteRange = () => { router.navigate('/noteSetup') };
+  const goToSetupExpressionRange = () => { router.navigate('/expressionSetup') };
   const goToSetupScales = () => { router.navigate('/scalesSetup') };
 
   return (
@@ -30,9 +30,9 @@ export default function Home() {
       </ThemedView>) : (
         <ThemedView style={styles.innerContainer}>
           <ThemedText>Dispositivo conectado <ThemedText>{device.name}</ThemedText></ThemedText>
-          <Button onPress={goToSetupVolumeRange} title='Configurar Rango de Volume' />
-          <Button onPress={goToSetupRotationRange} title='Configurar Rango de Rotación' />
           <Button onPress={goToSetupScales} title='Configurar Escalas' />
+          <Button onPress={goToSetupNoteRange} title='Configurar Selector de Nota' />
+          <Button onPress={goToSetupExpressionRange} title='Configurar Selector de Expresividad' />
         </ThemedView>      
       )}
     </ThemedView>

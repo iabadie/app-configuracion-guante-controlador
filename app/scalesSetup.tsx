@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Button,
@@ -11,8 +11,8 @@ import {
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
-  CHAR_UUID_SCALE_RANGE,
-  CHAR_UUID_SCALE_RANGE_READ,
+  CHAR_UUID_SCALES_READ,
+  CHAR_UUID_SCALES_WRITE,
   SERVICE_UUID,
 } from "@/constants/BLEUUID";
 import { BluetoothContext } from "@/context/BluetoothContext";
@@ -114,9 +114,7 @@ const NOTES = [
 export default function ScalesSetup() {
   const router = useRouter();
   const { connected, device } = useContext(BluetoothContext);
-  const readedScalesValue = useReadDeviceCharacteristic(
-    CHAR_UUID_SCALE_RANGE_READ,
-  );
+  const readedScalesValue = useReadDeviceCharacteristic(CHAR_UUID_SCALES_READ);
   const [scale1, setScale1] = useState([1, 2, 3, 4, 5]);
   const [scale2, setScale2] = useState([1, 2, 3, 4, 5]);
   const [scale3, setScale3] = useState([1, 2, 3, 4, 5]);
@@ -127,6 +125,17 @@ export default function ScalesSetup() {
     loading: false,
     failed: false,
   });
+  const syncedFromDevice = useRef(false);
+
+  useEffect(() => {
+    if (syncedFromDevice.current || !readedScalesValue) return;
+    const notes = readedScalesValue.split(" ").map(Number);
+    if (notes.length < 15 || notes.some(Number.isNaN)) return;
+    setScale1(notes.slice(0, 5));
+    setScale2(notes.slice(5, 10));
+    setScale3(notes.slice(10, 15));
+    syncedFromDevice.current = true;
+  }, [readedScalesValue]);
 
   const uploadConfiguration = () => {
     console.log(scale1);
@@ -143,7 +152,7 @@ export default function ScalesSetup() {
     device
       ?.writeCharacteristicWithResponseForService(
         SERVICE_UUID,
-        CHAR_UUID_SCALE_RANGE,
+        CHAR_UUID_SCALES_WRITE,
         btoa(val),
       )
       .then(() => {
@@ -182,14 +191,11 @@ export default function ScalesSetup() {
 
   const selectNote = (_item: string, index: number) => {
     if (currentScale === 0) {
-      scale1[currentScaleNote] = index;
-      setScale1(scale1);
+      setScale1((prev) => prev.map((note, i) => (i === currentScaleNote ? index : note)));
     } else if (currentScale === 1) {
-      scale2[currentScaleNote] = index;
-      setScale2(scale2);
+      setScale2((prev) => prev.map((note, i) => (i === currentScaleNote ? index : note)));
     } else if (currentScale === 2) {
-      scale3[currentScaleNote] = index;
-      setScale3(scale3);
+      setScale3((prev) => prev.map((note, i) => (i === currentScaleNote ? index : note)));
     }
   };
   if (!connected) {

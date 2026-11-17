@@ -1,6 +1,7 @@
 import React, { useContext, useState } from 'react';
-import { Button, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import AppButton from '@/components/AppButton';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { BluetoothContext } from '@/context/BluetoothContext';
@@ -25,14 +26,15 @@ export default function Home() {
   return (
     <ThemedView style={styles.container}>
       {!device || !connected ? (<ThemedView style={styles.innerContainer}>
-        <Button disabled={scanning} onPress={handleScan} title='Emparejar Dispositivo' />
-        {scanning && (<ThemedText>Buscando...</ThemedText>)}
+        <ThemedText style={styles.legend}>Empareja el dispositivo para comenzar a configurar</ThemedText>
+        <AppButton disabled={scanning} onPress={handleScan} title='Emparejar Dispositivo' />
+        {scanning && (<ThemedText style={styles.legend}>Buscando...</ThemedText>)}
       </ThemedView>) : (
         <ThemedView style={styles.innerContainer}>
-          <ThemedText>Dispositivo conectado <ThemedText>{device.name}</ThemedText></ThemedText>
-          <Button onPress={goToSetupScales} title='Configurar Escalas' />
-          <Button onPress={goToSetupNoteRange} title='Configurar Selector de Nota' />
-          <Button onPress={goToSetupExpressionRange} title='Configurar Selector de Expresividad' />
+          <ThemedText style={styles.legend}>Dispositivo conectado <ThemedText>{device.name}</ThemedText></ThemedText>
+          <AppButton onPress={goToSetupScales} title='Configurar Escalas' />
+          <AppButton onPress={goToSetupNoteRange} title='Configurar Selector de Nota' />
+          <AppButton onPress={goToSetupExpressionRange} title='Configurar Selector de Expresividad' />
         </ThemedView>      
       )}
     </ThemedView>
@@ -55,7 +57,11 @@ const styles = StyleSheet.create({
   innerContainer: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     flexDirection: 'column',
     gap: 16
+  },
+  legend: {
+    textAlign: 'center',
   }
 });

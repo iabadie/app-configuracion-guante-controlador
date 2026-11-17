@@ -1,11 +1,20 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Button, StyleSheet, TextInput } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+} from "react-native";
 
+import AppButton from "@/components/AppButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { SERVICE_UUID } from "@/constants/BLEUUID";
 import { BluetoothContext } from "@/context/BluetoothContext";
 import useReadDeviceCharacteristic from "@/hooks/useReadDeviceCharacteristic";
+import { useThemeColor } from "@/hooks/useThemeColor";
 import { useRouter } from "expo-router";
 
 type UploadingType = {
@@ -23,6 +32,8 @@ type Props = {
   defaultMax: number;
 };
 
+const NUMERIC_KEYBOARD = Platform.OS === "ios" ? "numbers-and-punctuation" : "numeric";
+
 export default function GyroRangeSetup({
   description,
   rangeWriteUUID,
@@ -33,6 +44,7 @@ export default function GyroRangeSetup({
   defaultMax,
 }: Props) {
   const router = useRouter();
+  const backgroundColor = useThemeColor({}, "background");
   const { connected, device } = useContext(BluetoothContext);
   const rangeValue = useReadDeviceCharacteristic(rangeReadUUID);
   const liveValue = useReadDeviceCharacteristic(liveReadUUID);
@@ -41,6 +53,7 @@ export default function GyroRangeSetup({
   const [minText, setMinText] = useState(String(defaultMin));
   const [maxText, setMaxText] = useState(String(defaultMax));
   const [updateInfo, setUpdateInfo] = useState<UploadingType>({ loading: false, failed: false });
+  const [focusedField, setFocusedField] = useState<"min" | "max" | null>(null);
   const syncedFromDevice = useRef(false);
 
   useEffect(() => {
@@ -94,55 +107,105 @@ export default function GyroRangeSetup({
     return (
       <ThemedView style={styles.container}>
         <ThemedText>Conexión Perdida</ThemedText>
-        <Button title="Volver" onPress={() => router.back()} />
+        <AppButton title="Volver" onPress={() => router.back()} />
       </ThemedView>
     );
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedView style={{ gap: 10 }}>
-        <ThemedText style={{ textAlign: "center" }}>{description}</ThemedText>
-        <ThemedView style={styles.innerContainer}>
-          <ThemedText>Ángulo actual leído del dispositivo</ThemedText>
-          <ThemedText>{liveValue ? `${liveValue}°` : "-"}</ThemedText>
-          <ThemedText>Banda inferior (en grados)</ThemedText>
-          <ThemedView style={styles.inputRow}>
-            <TextInput
-              style={styles.inputStyle}
-              value={minText}
-              onChangeText={setMinText}
-              onSubmitEditing={(e) => commitMinValue(e.nativeEvent.text)}
-              onBlur={() => commitMinValue(minText)}
-              editable={!updateInfo.loading}
-              keyboardType="numbers-and-punctuation"
-            />
-          </ThemedView>
-          <ThemedText>Banda superior (en grados)</ThemedText>
-          <ThemedView style={styles.inputRow}>
-            <TextInput
-              style={styles.inputStyle}
-              value={maxText}
-              onChangeText={setMaxText}
-              onSubmitEditing={(e) => commitMaxValue(e.nativeEvent.text)}
-              onBlur={() => commitMaxValue(maxText)}
-              editable={!updateInfo.loading}
-              keyboardType="numbers-and-punctuation"
-            />
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor }]} behavior="padding">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <ThemedView style={{ gap: 10 }}>
+          <ThemedText style={{ textAlign: "center" }}>{description}</ThemedText>
+          <ThemedView style={styles.innerContainer}>
+            <ThemedText style={styles.liveLabel}>Ángulo actual leído del dispositivo</ThemedText>
+            <ThemedView style={styles.liveValueBox}>
+              <ThemedText style={styles.liveValueText} numberOfLines={1} adjustsFontSizeToFit>
+                {liveValue ? `${liveValue}°` : "-"}
+              </ThemedText>
+            </ThemedView>
+            <ThemedView style={styles.bandsRow}>
+              <ThemedView style={styles.bandColumn}>
+                <ThemedText style={styles.bandLabel}>{"Banda inferior\n(en grados)"}</ThemedText>
+                <TextInput
+                  style={[
+                    styles.inputStyle,
+                    focusedField === "min" && styles.inputFocused,
+                    updateInfo.loading && styles.inputDisabled,
+                  ]}
+                  value={minText}
+                  onChangeText={setMinText}
+                  onFocus={() => setFocusedField("min")}
+                  onSubmitEditing={(e) => commitMinValue(e.nativeEvent.text)}
+                  onBlur={() => {
+                    setFocusedField(null);
+                    commitMinValue(minText);
+                  }}
+                  selectTextOnFocus
+                  editable={!updateInfo.loading}
+                  keyboardType={NUMERIC_KEYBOARD}
+                />
+              </ThemedView>
+              <ThemedView style={styles.bandColumn}>
+                <ThemedText style={styles.bandLabel}>{"Banda superior\n(en grados)"}</ThemedText>
+                <TextInput
+                  style={[
+                    styles.inputStyle,
+                    focusedField === "max" && styles.inputFocused,
+                    updateInfo.loading && styles.inputDisabled,
+                  ]}
+                  value={maxText}
+                  onChangeText={setMaxText}
+                  onFocus={() => setFocusedField("max")}
+                  onSubmitEditing={(e) => commitMaxValue(e.nativeEvent.text)}
+                  onBlur={() => {
+                    setFocusedField(null);
+                    commitMaxValue(maxText);
+                  }}
+                  selectTextOnFocus
+                  editable={!updateInfo.loading}
+                  keyboardType={NUMERIC_KEYBOARD}
+                />
+              </ThemedView>
+            </ThemedView>
           </ThemedView>
         </ThemedView>
-        {updateInfo.loading ? (
-          <ActivityIndicator />
-        ) : (
-          <Button title="Cargar configuración en dispositivo" onPress={uploadConfiguration} />
-        )}
-        {updateInfo.failed && <ThemedText>Error al cargar la configuración</ThemedText>}
+      </ScrollView>
+      <ThemedView style={styles.footer}>
+      {updateInfo.loading ? (
+        <ActivityIndicator />
+      ) : (
+        <AppButton title="Cargar configuración en dispositivo" onPress={uploadConfiguration} />
+      )}
+      {updateInfo.failed && <ThemedText>Error al cargar la configuración</ThemedText>}
       </ThemedView>
-    </ThemedView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  footer: {
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 48,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 24,
+  },
   container: {
     flex: 1,
     flexDirection: "column",
@@ -153,26 +216,65 @@ const styles = StyleSheet.create({
     paddingBottom: 80,
   },
   innerContainer: {
-    flex: 1,
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
     gap: 16,
   },
-  inputRow: {
+  liveLabel: {
+    fontSize: 20,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  liveValueBox: {
     width: 200,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    backgroundColor: "#2196F3",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  liveValueText: {
+    fontSize: 36,
+    lineHeight: 44,
+    fontWeight: "bold",
+    color: "#fff",
+  },
+  bandsRow: {
     flexDirection: "row",
     justifyContent: "center",
+    alignItems: "flex-start",
+    gap: 16,
+    width: "100%",
+  },
+  bandColumn: {
+    flex: 1,
     alignItems: "center",
     gap: 8,
   },
-  inputStyle: {
-    flex: 1,
-    backgroundColor: "lightgray",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "white",
+  bandLabel: {
     textAlign: "center",
+  },
+  inputStyle: {
+    width: "100%",
+    minHeight: 40,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    backgroundColor: "#D3E4F7",
+    color: "#11181C",
+    fontSize: 22,
+    fontWeight: "600",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#A9CBEE",
+    textAlign: "center",
+  },
+  inputFocused: {
+    borderColor: "#2196F3",
+  },
+  inputDisabled: {
+    opacity: 0.5,
   },
 });
